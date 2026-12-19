@@ -1,23 +1,40 @@
-const mongoose=require("mongoose");
-const initData=require("./data.js");
-const Listing=require("../models/listing.js");
+require("dotenv").config();
 
+const mongoose = require("mongoose");
+const initData = require("./data.js");
+const Listing = require("../models/listing.js");
 
+const mongoUrl = process.env.ATLASDB_URL || process.env.ATLASTDB_URL;
 
-const MONGO_URL="mongodb://127.0.0.1:27017/wanderlust";
-main().then(()=>{
-    console.log("Successfully connected DB");
-}).catch((err)=>{
-    console.log(err);
-});
-async function main() {
-    await mongoose.connect(MONGO_URL);
+async function initDB() {
+    if (!mongoUrl) {
+        throw new Error("Set ATLASDB_URL or ATLASTDB_URL in your .env file.");
+    }
+
+    try {
+        await mongoose.connect(mongoUrl);
+
+        const titles = initData.data.map(({ title }) => title);
+        const existingTitles = new Set(
+            await Listing.distinct("title", { title: { $in: titles } })
+        );
+        const newListings = initData.data.filter(
+            ({ title }) => !existingTitles.has(title)
+        );
+
+        if (newListings.length > 0) {
+            await Listing.insertMany(newListings);
+        }
+
+        console.log(
+            `Inserted ${newListings.length} listings; skipped ${initData.data.length - newListings.length} already present.`
+        );
+    } finally {
+        await mongoose.disconnect();
+    }
 }
 
-const initDB=async()=>{
-    await Listing.deleteMany({});
-    initData.data = initData.data.map((obj)=>({...obj, owner:"6ace8ddae1a53d72d702b0bc"}));
-    await Listing.insertMany(initData.data);
-    console.log("data was initialized");
-};
-initDB();
+initDB().catch((err) => {
+    console.error("Failed to initialize listings:", err);
+    process.exitCode = 1;
+});
