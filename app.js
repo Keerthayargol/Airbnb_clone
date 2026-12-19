@@ -25,9 +25,13 @@ const userRoutes = require("./routes/user.js");
 // MongoDB connection URL
 const dburl = process.env.ATLASDB_URL || process.env.ATLASTDB_URL;
 const isProduction = process.env.NODE_ENV === "production";
+const sessionSecret = process.env.SECRET || "development-only-session-secret";
 
 if (isProduction && !dburl) {
     throw new Error("ATLASDB_URL must be set in the production environment.");
+}
+if (!isProduction && !dburl) {
+    throw new Error("ATLASDB_URL is missing. Copy .env.example to .env and set your MongoDB Atlas connection string.");
 }
 if (isProduction && !process.env.SECRET) {
     throw new Error("SECRET must be set in the production environment.");
@@ -65,7 +69,7 @@ if (store) {
 // Session options
 const sessionOptions = {
     ...(store ? { store } : {}),
-    secret: process.env.SECRET,
+    secret: sessionSecret,
     resave: false,
     saveUninitialized: true,
     cookie: {

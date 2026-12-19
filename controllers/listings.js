@@ -1,10 +1,10 @@
 const Listing=require("../models/listing.js");
 const mbxGeocoding=require('@mapbox/mapbox-sdk/services/geocoding');
-const { param } = require("../routes/listing.js");
+const ExpressError = require("../utils/ExpressError.js");
 const mapToken = process.env.MAP_TOKEN;
-const geocodingClient = mbxGeocoding({
-    accessToken: mapToken
-});
+const geocodingClient = mapToken
+    ? mbxGeocoding({ accessToken: mapToken })
+    : null;
 
 module.exports.index=async(req,res)=>{
    const alllisting= await Listing.find({});
@@ -31,7 +31,9 @@ module.exports.showListing=async(req,res)=>{
 };
 
 module.exports.createListing=async(req,res,next)=>{
-
+  if (!geocodingClient) {
+    throw new ExpressError(503, "Map geocoding is unavailable. Set MAP_TOKEN in the environment.");
+  }
   let response=await  geocodingClient.forwardGeocode({
   query: req.body.listing.location,
   limit: 1,
