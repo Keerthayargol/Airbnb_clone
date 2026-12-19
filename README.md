@@ -80,7 +80,7 @@ Add any other environment variables required by your application.
 ### 5. Run the application
 
 ```bash
-node app.js
+npm start
 ```
 
 Open your browser and visit:
@@ -88,6 +88,13 @@ Open your browser and visit:
 ```text
 http://localhost:7070
 ```
+
+### Deploying on Render
+
+The Render blueprint does not copy values from your local `.env` file. Set
+`ATLASDB_URL`, `CLOUD_NAME`, `CLOUD_API_KEY`, `CLOUD_API_SECRET`, and `MAP_TOKEN`
+in the Render service's Environment settings. In MongoDB Atlas, allow the
+service's outbound IP addresses under Network Access, then redeploy.
 
 ## 🌐 GitHub Repository
 

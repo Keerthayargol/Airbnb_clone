@@ -24,6 +24,14 @@ const userRoutes = require("./routes/user.js");
 
 // MongoDB connection URL
 const dburl = process.env.ATLASDB_URL || process.env.ATLASTDB_URL;
+const isProduction = process.env.NODE_ENV === "production";
+
+if (isProduction && !dburl) {
+    throw new Error("ATLASDB_URL must be set in the production environment.");
+}
+if (isProduction && !process.env.SECRET) {
+    throw new Error("SECRET must be set in the production environment.");
+}
 
 // Middleware
 app.use(methodOverride("_method"));
@@ -36,7 +44,7 @@ app.engine("ejs", ejsMate);
 
 app.use(express.static(path.join(__dirname, "public")));
 
-const store = process.env.NODE_ENV === "production"
+const store = isProduction
     ? MongoStore.create({
         mongoUrl: dburl,
         crypto: {
